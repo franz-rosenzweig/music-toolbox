@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Sessions</key>
+	<array>
+		<dict>
+			<key>First Track</key>
+			<integer>1</integer>
+			<key>Last Track</key>
+			<integer>6</integer>
+			<key>Leadout Block</key>
+			<integer>95462</integer>
+			<key>Session Number</key>
+			<integer>1</integer>
+			<key>Session Type</key>
+			<integer>0</integer>
+			<key>Track Array</key>
+			<array>
+				<dict>
+					<key>Data</key>
+					<false/>
+					<key>Point</key>
+					<integer>1</integer>
+					<key>Pre-Emphasis Enabled</key>
+					<false/>
+					<key>Session Number</key>
+					<integer>1</integer>
+					<key>Start Block</key>
+					<integer>150</integer>
+				</dict>
+				<dict>
+					<key>Data</key>
+					<false/>
+					<key>Point</key>
+					<integer>2</integer>
+					<key>Pre-Emphasis Enabled</key>
+					<false/>
+					<key>Session Number</key>
+					<integer>1</integer>
+					<key>Start Block</key>
+					<integer>15363</integer>
+				</dict>
+				<dict>
+					<key>Data</key>
+					<false/>
+					<key>Point</key>
+					<integer>3</integer>
+					<key>Pre-Emphasis Enabled</key>
+					<false/>
+					<key>Session Number</key>
+					<integer>1</integer>
+					<key>Start Block</key>
+					<integer>32314</integer>
+				</dict>
+				<dict>
+					<key>Data</key>
+					<false/>
+					<key>Point</key>
+					<integer>4</integer>
+					<key>Pre-Emphasis Enabled</key>
+					<false/>
+					<key>Session Number</key>
+					<integer>1</integer>
+					<key>Start Block</key>
+					<integer>46592</integer>
+				</dict>
+				<dict>
+					<key>Data</key>
+					<false/>
+					<key>Point</key>
+					<integer>5</integer>
+					<key>Pre-Emphasis Enabled</key>
+					<false/>
+					<key>Session Number</key>
+					<integer>1</integer>
+					<key>Start Block</key>
+					<integer>63414</integer>
+				</dict>
+				<dict>
+					<key>Data</key>
+					<false/>
+					<key>Point</key>
+					<integer>6</integer>
+					<key>Pre-Emphasis Enabled</key>
+					<false/>
+					<key>Session Number</key>
+					<integer>1</integer>
+					<key>Start Block</key>
+					<integer>80489</integer>
+				</dict>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
