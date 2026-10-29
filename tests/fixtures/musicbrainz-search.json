@@ -1,0 +1,267 @@
+{
+ "created": "2026-12-22T00:00:00.000Z",
+ "count": 5,
+ "offset": 0,
+ "releases": [
+  {
+   "id": "84685331-e1ed-584d-8ffb-9b31153236e1",
+   "score": 100,
+   "title": "Harbour Lights",
+   "status": "Official",
+   "date": "2022-10-28",
+   "country": "XE",
+   "barcode": "123456789043",
+   "disambiguation": "two-disc edition",
+   "artist-credit": [
+    {
+     "name": "The Paper Orchard",
+     "joinphrase": "",
+     "artist": {
+      "id": "74974866-0425-5ae9-a061-790e65a40729",
+      "name": "The Paper Orchard",
+      "sort-name": "Paper Orchard, The",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "disambiguation": "",
+      "country": "XW"
+     }
+    }
+   ],
+   "label-info": [
+    {
+     "catalog-number": "PO-11",
+     "label": {
+      "id": "5eb0323d-e72c-57fb-a318-c2eb095577c3",
+      "name": "Orchard Records"
+     }
+    }
+   ],
+   "release-group": {
+    "id": "82a67a80-1a5d-5e32-acc5-ddc06ed91303",
+    "title": "Harbour Lights",
+    "primary-type": "Album"
+   },
+   "track-count": 29,
+   "media": [
+    {
+     "format": "CD",
+     "disc-count": 1,
+     "track-count": 14
+    },
+    {
+     "format": "CD",
+     "disc-count": 1,
+     "track-count": 15
+    }
+   ]
+  },
+  {
+   "id": "93ec57fe-0748-53c5-883d-c26e08a9c87d",
+   "score": 92,
+   "title": "Harbour Lights",
+   "status": "Official",
+   "date": "2022-10-28",
+   "country": "XE",
+   "barcode": "123456789050",
+   "disambiguation": "box set",
+   "artist-credit": [
+    {
+     "name": "The Paper Orchard",
+     "joinphrase": "",
+     "artist": {
+      "id": "74974866-0425-5ae9-a061-790e65a40729",
+      "name": "The Paper Orchard",
+      "sort-name": "Paper Orchard, The",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "disambiguation": "",
+      "country": "XW"
+     }
+    }
+   ],
+   "label-info": [
+    {
+     "catalog-number": "PO-22",
+     "label": {
+      "id": "5eb0323d-e72c-57fb-a318-c2eb095577c3",
+      "name": "Orchard Records"
+     }
+    }
+   ],
+   "release-group": {
+    "id": "82a67a80-1a5d-5e32-acc5-ddc06ed91303",
+    "title": "Harbour Lights",
+    "primary-type": "Album"
+   },
+   "track-count": 85,
+   "media": [
+    {
+     "format": "CD",
+     "disc-count": 1,
+     "track-count": 14
+    },
+    {
+     "format": "CD",
+     "disc-count": 1,
+     "track-count": 15
+    },
+    {
+     "format": "CD",
+     "disc-count": 1,
+     "track-count": 21
+    },
+    {
+     "format": "CD",
+     "disc-count": 1,
+     "track-count": 31
+    },
+    {
+     "format": "Blu-ray",
+     "disc-count": 1,
+     "track-count": 4
+    }
+   ]
+  },
+  {
+   "id": "a28fc6db-a781-5f65-8366-2c6e7b44f672",
+   "score": 90,
+   "title": "Harbour Lights",
+   "status": "Official",
+   "date": "2022-10-28",
+   "country": "XW",
+   "barcode": null,
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "The Paper Orchard",
+     "joinphrase": "",
+     "artist": {
+      "id": "74974866-0425-5ae9-a061-790e65a40729",
+      "name": "The Paper Orchard",
+      "sort-name": "Paper Orchard, The",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "disambiguation": "",
+      "country": "XW"
+     }
+    }
+   ],
+   "label-info": [
+    {
+     "catalog-number": "PO-33",
+     "label": {
+      "id": "5eb0323d-e72c-57fb-a318-c2eb095577c3",
+      "name": "Orchard Records"
+     }
+    }
+   ],
+   "release-group": {
+    "id": "82a67a80-1a5d-5e32-acc5-ddc06ed91303",
+    "title": "Harbour Lights",
+    "primary-type": "Album"
+   },
+   "track-count": 29,
+   "media": [
+    {
+     "format": "Digital Media",
+     "disc-count": 1,
+     "track-count": 29
+    }
+   ]
+  },
+  {
+   "id": "9186baf3-2e6d-57e9-8eb0-9e863e0fae0a",
+   "score": 88,
+   "title": "Harbour Lights",
+   "status": "Official",
+   "date": "2022-10-28",
+   "country": "XE",
+   "barcode": "123456789067",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "The Paper Orchard",
+     "joinphrase": "",
+     "artist": {
+      "id": "74974866-0425-5ae9-a061-790e65a40729",
+      "name": "The Paper Orchard",
+      "sort-name": "Paper Orchard, The",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "disambiguation": "",
+      "country": "XW"
+     }
+    }
+   ],
+   "label-info": [
+    {
+     "catalog-number": "PO-44",
+     "label": {
+      "id": "5eb0323d-e72c-57fb-a318-c2eb095577c3",
+      "name": "Orchard Records"
+     }
+    }
+   ],
+   "release-group": {
+    "id": "82a67a80-1a5d-5e32-acc5-ddc06ed91303",
+    "title": "Harbour Lights",
+    "primary-type": "Album"
+   },
+   "track-count": 14,
+   "media": [
+    {
+     "format": "12\" Vinyl",
+     "disc-count": 1,
+     "track-count": 14
+    }
+   ]
+  },
+  {
+   "id": "47b1889b-7776-54f8-9773-95da1b6cf0ca",
+   "score": 70,
+   "title": "Harbour Lights",
+   "status": "Official",
+   "date": "2025-03-14",
+   "country": "GB",
+   "barcode": "123456789012",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "The Paper Orchard",
+     "joinphrase": "",
+     "artist": {
+      "id": "74974866-0425-5ae9-a061-790e65a40729",
+      "name": "The Paper Orchard",
+      "sort-name": "Paper Orchard, The",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "disambiguation": "",
+      "country": "XW"
+     }
+    }
+   ],
+   "label-info": [
+    {
+     "catalog-number": "PO-55",
+     "label": {
+      "id": "5eb0323d-e72c-57fb-a318-c2eb095577c3",
+      "name": "Orchard Records"
+     }
+    }
+   ],
+   "release-group": {
+    "id": "82a67a80-1a5d-5e32-acc5-ddc06ed91303",
+    "title": "Harbour Lights",
+    "primary-type": "Album"
+   },
+   "track-count": 6,
+   "media": [
+    {
+     "format": "CD",
+     "disc-count": 1,
+     "track-count": 6
+    }
+   ]
+  }
+ ]
+}
