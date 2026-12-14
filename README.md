@@ -4,7 +4,9 @@ A native Mac app for one job: getting music from a Mac into a self-hosted librar
 library onto players. Not a music player.
 
 - **Needs You**: what waits on a decision: imports (MusicBrainz candidates and search, accept, import
-  as-is, English names), names not in Latin letters, covers, and the library health fixes.
+  as-is, English names), names not in Latin letters, covers, and the library health fixes. When the
+  server has a CD drive that rips by itself (the panel's `GET /api/cd`), a card at the top shows the CD,
+  a segment per track and where it ended up, and a line in the sidebar follows it while it rips.
 - **Upload**: folders and files, by drag and drop or the Add menu. Chunked and resumable (the panel's
   `/upload` protocol, with a checksum per file); pausing, a dropped connection or quitting the app all
   carry on where they stopped.

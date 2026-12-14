@@ -38,6 +38,7 @@ enum SelfTest {
             if let dir = env["MUSIC_TEST_UPLOAD"] { await uploads(dir) }
             await library()
             await needs()
+            await cd()
             if env["MUSIC_TEST_REPLAY"] != nil { await more() }
             if let vol = env["MUSIC_TEST_VOLUME"] { await devices(vol) }
             await pictures()
@@ -444,6 +445,57 @@ enum SelfTest {
         capture("needs-names")
     }
 
+    // MARK: the server's CD drive (made-up CDs; the stand-in answers GET /api/cd with what it's given)
+
+    static func cd() async {
+        guard let panel = Config.panel else { return check(false, "signed in for the CD card") }
+        let store = CDStore.shared
+        let now = Date().timeIntervalSince1970
+        let titles = ["Lantern Street", "Morning Ferry", "Copper Gate", "Salt and Cedar", "The Long Pier", "Signal Hill", "Low Tide", "Paper Boats", "Northern Window", "Last Tram"]
+        func set(_ cd: [String: Any]) async {
+            _ = try? await panel.send(panel.request("POST", "/test/cd", json: cd))
+            await store.load()
+        }
+        let base: [String: Any] = ["album": "Harbour Lights", "artist": "The Paper Orchard", "release_id": "00000000-0000-0000-0000-000000000000",
+                                   "disc": 1, "discs": 2.0, "tracks": 10, "titles": titles, "cover": true, "cover_url": "/cd/cover?v=1", "started": now - 300]
+        Nav.shared.place = .needs
+
+        await set(base.merging(["state": "ripping", "active": true, "show": true, "track": 4, "title": "Salt and Cedar", "step": "verifying",
+                                "pct": 40, "track_pct": 63, "overall": 40.4, "label": "Checking", "updated": now]) { $1 })
+        let r = store.cd
+        check(store.ripping != nil && store.showing != nil && r?.percent == 40 && r?.sub == "The Paper Orchard · Disc 1 of 2",
+              "a CD ripping shows: \(r?.name ?? "-") · \(r?.sub ?? "-") · \(r?.percent ?? -1)%")
+        check(r?.fill(3) == 1 && abs((r?.fill(4) ?? 0) - 0.63) < 0.001 && r?.fill(5) == 0 && r?.titled(4) == "Salt and Cedar",
+              "segments: done tracks full, track 4 at 63%, the rest empty")
+        await pause(1.0)
+        capture("cd-ripping")
+
+        await set(["state": "reading", "active": true, "show": true, "album": NSNull(), "artist": NSNull(), "tracks": NSNull(), "titles": NSNull(),
+                   "overall": 6, "label": "Reading the disc", "cover": false, "started": now])
+        check(store.cd?.name == "CD" && store.cd?.trackCount == 0 && store.ripping != nil, "a CD MusicBrainz doesn't know reads as CD with one plain bar")
+        await pause(0.6)
+        capture("cd-reading")
+
+        await set(base.merging(["state": "done", "active": false, "show": true, "track": 10, "track_pct": 100, "overall": 100, "result": "needs you",
+                                "where": "needs you", "label": "In Needs you", "accurate": [10, 10], "finished": now - 360]) { $1 })
+        check(store.cd?.ok == true && store.ripping == nil && store.showing != nil && (1...10).allSatisfy { store.cd?.fill($0) == 1 },
+              "a finished CD: check mark, every segment full, no sidebar line")
+        check(Fmt.ago(now - 360) == "6m" && Fmt.ago(now - 30) == "now" && Fmt.ago(now - 7200) == "2h" && Fmt.ago(now - 86400 * 3) == "3d", "times read like the panel's")
+        await pause(1.0)
+        capture("cd-done")
+
+        await set(base.merging(["state": "failed", "active": false, "show": true, "track": 3, "overall": 24, "result": "failed",
+                                "message": "read error on track 3", "label": "Didn't rip", "finished": now - 60]) { $1 })
+        check(store.cd?.failed == true && store.showing != nil, "a CD that didn't rip shows a red x")
+        await pause(0.6)
+        capture("cd-failed")
+
+        await set(base.merging(["state": "done", "active": false, "show": false, "result": "library", "label": "In the library", "finished": now - 50_000]) { $1 })
+        check(store.showing == nil && store.ripping == nil, "the card goes once show is false")
+        await set(["state": "idle", "active": false, "show": false, "recent": []])
+        Nav.shared.place = .upload
+    }
+
     // MARK: history, lyrics, covers, health, activity (the panel's recorded answers replayed)
 
     static func more() async {
@@ -669,7 +721,7 @@ enum SelfTest {
 
         // rsync 3.5 puts a B after the byte count; older ones don't
         let new = Rsync.progress("     63,176,704B  20%   59.3MB/s    0:00:04  "), old = Rsync.progress("  1,234,567  45%  12.34MB/s  0:00:12 (xfr#3, to-chk=7/20)")
-        check(new?.bytes == 63_176_704 && new?.percent == 20 && old?.bytes == 1_234_567 && old?.percent == 45 && Rsync.progress("Anathema/Alternative 4/08 Regret.flac") == nil,
+        check(new?.bytes == 63_176_704 && new?.percent == 20 && old?.bytes == 1_234_567 && old?.percent == 45 && Rsync.progress("Some Artist/Some Album/08 Track.flac") == nil,
               "reads rsync's progress with and without the B (\(new.map { "\($0.bytes) \($0.percent)%" } ?? "-"), \(old.map { "\($0.bytes) \($0.percent)%" } ?? "-"))")
         s.copyQueue()
         var seen: Int64 = 0, progressAsName = false
