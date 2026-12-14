@@ -6,40 +6,47 @@ struct NeedsView: View {
     @State private var store = NeedsStore.shared
     @Bindable private var nav = Nav.shared
     @State private var showIgnored = false
+    @State private var cds = CDStore.shared
 
     private var selected: Api.Need? { store.items.first { $0.id == nav.needsSelection } ?? store.items.first { $0.open && !$0.later } ?? store.items.first }
 
     var body: some View {
-        HStack(spacing: 0) {
-            List(selection: $nav.needsSelection) {
-                ForEach(["imports", "health", "device"], id: \.self) { group in
-                    let rows = store.items.filter { $0.group == group }
-                    if !rows.isEmpty {
-                        Section(Self.groupName(group)) {
-                            ForEach(rows) { NeedRow(need: $0).tag($0.id) }
+        VStack(spacing: 0) {
+            if let cd = cds.showing {
+                CDCard(cd: cd).padding(.horizontal, 16).padding(.vertical, 12)
+                Divider()
+            }
+            HStack(spacing: 0) {
+                List(selection: $nav.needsSelection) {
+                    ForEach(["imports", "health", "device"], id: \.self) { group in
+                        let rows = store.items.filter { $0.group == group }
+                        if !rows.isEmpty {
+                            Section(Self.groupName(group)) {
+                                ForEach(rows) { NeedRow(need: $0).tag($0.id) }
+                            }
                         }
                     }
                 }
-            }
-            .frame(width: 330)
-            Divider()
-            Group {
-                if let n = selected {
-                    switch n.kind {
-                    case "import": ImportView(need: n).id(n.id)
-                    case "names": NamesView().id(n.id)
-                    case "covers": CoversNeedView().id(n.id)
-                    case "fix": HealthView(kind: n.fix ?? "split").id(n.id)
-                    case "finding": FindingsView().id(n.id)
-                    default: OutsideView(need: n)
+                .frame(width: 330)
+                Divider()
+                Group {
+                    if let n = selected {
+                        switch n.kind {
+                        case "import": ImportView(need: n).id(n.id)
+                        case "names": NamesView().id(n.id)
+                        case "covers": CoversNeedView().id(n.id)
+                        case "fix": HealthView(kind: n.fix ?? "split").id(n.id)
+                        case "finding": FindingsView().id(n.id)
+                        default: OutsideView(need: n)
+                        }
+                    } else if store.loaded {
+                        Image(systemName: "checkmark.circle").font(.system(size: 44, weight: .light)).foregroundStyle(.tertiary)
+                    } else {
+                        ProgressView()
                     }
-                } else if store.loaded {
-                    Image(systemName: "checkmark.circle").font(.system(size: 44, weight: .light)).foregroundStyle(.tertiary)
-                } else {
-                    ProgressView()
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Needs You")
         .toolbar {

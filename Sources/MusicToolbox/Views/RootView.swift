@@ -5,6 +5,7 @@ struct RootView: View {
     @State private var store = DeviceStore.shared
     @State private var uploads = UploadStore.shared
     @State private var needs = NeedsStore.shared
+    @State private var cds = CDStore.shared
     @AppStorage("panelURL") private var panelURL = ""
     @AppStorage("panelUser") private var panelUser = ""
 
@@ -40,6 +41,9 @@ struct RootView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let cd = cds.ripping { CDMini(cd: cd) }
+            }
             .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
         } detail: {
             Group {
@@ -66,6 +70,7 @@ struct RootView: View {
         }
         .safeAreaInset(edge: .bottom) { PlayerBar() }
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, Player.shared.track == nil ? 0 : 70) }
+        .task { await cds.watch() }
         .task {
             while !Task.isCancelled {
                 await needs.load()

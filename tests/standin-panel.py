@@ -73,7 +73,7 @@ def sample(prefix, default=None):
 
 
 lock = threading.Lock()
-state = {'ignored': set(), 'lookups': {}, 'english': [], 'corrupted': False, 'dropped': False, 'jobs': {}, 'next_job': 1, 'fixed': set(), 'listing': None}
+state = {'cd': {'state': 'idle', 'active': False, 'show': False, 'recent': []}, 'ignored': set(), 'lookups': {}, 'english': [], 'corrupted': False, 'dropped': False, 'jobs': {}, 'next_job': 1, 'fixed': set(), 'listing': None}
 
 
 def log(line):
@@ -235,6 +235,8 @@ class H(BaseHTTPRequestHandler):
         if path == '/healthz': return self.send(200, {'ok': True})
         if path == '/api/devices': return self.send(200, [PROFILE])
         if path == '/api/needs': return self.send(200, NEEDS)
+        if path == '/api/cd': return self.send(200, state['cd'])
+        if path == '/cd/cover': return self.send(200, PNG, 'image/png')
         if path == '/api/history': return self.send(200, sample('GET /api/history?kind=audio' if 'audio' in (q.get('kind') or []) else 'GET /api/history?limit=3', {'runs': [], 'total': 0, 'next': None}))
         m = re.match(r'^/api/history/([\w.-]+)/undo-preview$', path)
         if m: return self.send(200, sample('GET /api/history/{run}/undo-preview (a tag run)'))
@@ -342,6 +344,9 @@ class H(BaseHTTPRequestHandler):
         if not self.authed(): return
         path, q = self.route()
         log(f'POST {self.path}')
+        if path == '/test/cd':
+            state['cd'] = self.json_body()
+            return self.send(200, {'ok': True})
         if path == '/upload/start':
             body = self.json_body()
             files, kept = body.get('files') or [], []
