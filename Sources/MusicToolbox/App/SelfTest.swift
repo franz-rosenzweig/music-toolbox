@@ -637,6 +637,20 @@ enum SelfTest {
             s.load()
             _ = await until(30, { !s.busy })
         }
+        // Tailscale's sign-in: reading the queue never waits on ssh, and the link shows while ssh waits
+        setenv("FAKE_SSH_TAILSCALE", "60", 1)
+        let began = Date()
+        s.load()
+        check(await until(20, { !s.busy }) && s.error == nil, "the queue reads while ssh waits for a sign-in (\(Int(Date().timeIntervalSince(began))) s)")
+        setenv("FAKE_SSH_TAILSCALE", "3", 1)
+        let waiting = Task { try? await Config.remote?.run("true") }
+        check(await until(10, { SignIn.shared.url?.absoluteString == "https://login.tailscale.com/a/selftest0000" }), "the sign-in link shows (\(SignIn.shared.url?.absoluteString ?? "none"))")
+        await pause(0.4)
+        capture("signin-bar")
+        unsetenv("FAKE_SSH_TAILSCALE")
+        _ = await waiting.value
+        check(await until(5, { SignIn.shared.url == nil }), "and goes once ssh gets through")
+
         // a copy that stalls and is cancelled leaves its story: a note in the panel's log and a full log here
         setenv("FAKE_SSH_STALL", "4", 1)
         s.copyQueue()

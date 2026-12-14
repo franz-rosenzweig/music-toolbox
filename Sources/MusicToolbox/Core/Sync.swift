@@ -99,7 +99,6 @@ final class DeviceSession {
     var listing = false
     var fixed: Int?
     var fixRun: String?
-    var libraryBytes: Int64?
     var onDevice: Int64?
     var activity: Activity = .idle
     var mode: Mode?
@@ -154,7 +153,6 @@ final class DeviceSession {
             syncs = try? await panel.syncs(profile.id)
             if !listed && !listing { await list(panel) } else { missing = try? await panel.missing(profile.id) }
         }
-        if let remote = Config.remote, let used = try? await remote.librarySize() { libraryBytes = used }
         await measure()
     }
 
@@ -389,7 +387,6 @@ final class DeviceSession {
     private func runWhole(_ m: Mode, delete: Bool) async throws {
         let (remote, rsync) = try await tools()
         let need = try await remote.librarySize()
-        libraryBytes = need
         try await ensureSpace(need)
         let queued = profile.hasQueue ? ((try? await Config.panel?.queue(profile.id)) ?? []).map(\.entry) : []
         let log = FileManager.default.temporaryDirectory.appendingPathComponent("mt-run-\(UUID().uuidString).log")

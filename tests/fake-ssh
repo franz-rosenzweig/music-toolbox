@@ -4,6 +4,13 @@
 PATH="$(cd "$(dirname "$0")" && pwd)/bin:$PATH"
 while [ "$1" = "-o" ]; do shift 2; done
 shift
+# Tailscale SSH in check mode: a sign-in link on stderr, then a wait until someone signs in
+if [ -n "${FAKE_SSH_TAILSCALE:-}" ]; then
+  echo "# Tailscale SSH requires an additional check." >&2
+  echo "# To authenticate, visit: https://login.tailscale.com/a/selftest0000" >&2
+  sleep "$FAKE_SSH_TAILSCALE"
+  echo "# Authentication checked with Tailscale SSH." >&2
+fi
 if [ $# -eq 1 ]; then exec /bin/sh -c "$1"; fi
 # a network that has gone quiet: rsync's server end starts this many seconds late
 [ -n "${FAKE_SSH_STALL:-}" ] && sleep "$FAKE_SSH_STALL"
