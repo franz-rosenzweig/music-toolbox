@@ -42,24 +42,27 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
         } detail: {
-            if !configured {
-                SettingsForm(firstRun: true)
-                    .frame(maxWidth: 480)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                switch nav.place {
-                case .needs, nil: NeedsView()
-                case .upload: UploadView()
-                case .library: LibraryView()
-                case .rip: RipView()
-                case .history: HistoryView()
-                case .activity: ActivityView()
-                case .device(let id):
-                    if let v = store.volumes.first(where: { $0.id == id }) { DeviceView(session: nav.session(for: v)) } else { Color.clear }
-                case .setup(let id):
-                    if let v = store.volumes.first(where: { $0.id == id }) { SetupView(volume: v) } else { Color.clear }
+            Group {
+                if !configured {
+                    SettingsForm(firstRun: true)
+                        .frame(maxWidth: 480)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    switch nav.place {
+                    case .needs, nil: NeedsView()
+                    case .upload: UploadView()
+                    case .library: LibraryView()
+                    case .rip: RipView()
+                    case .history: HistoryView()
+                    case .activity: ActivityView()
+                    case .device(let id):
+                        if let v = store.volumes.first(where: { $0.id == id }) { DeviceView(session: nav.session(for: v)) } else { Color.clear }
+                    case .setup(let id):
+                        if let v = store.volumes.first(where: { $0.id == id }) { SetupView(volume: v) } else { Color.clear }
+                    }
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { SignInBar() }
         }
         .safeAreaInset(edge: .bottom) { PlayerBar() }
         .overlay(alignment: .bottom) { ToastView().padding(.bottom, Player.shared.track == nil ? 0 : 70) }
@@ -72,6 +75,26 @@ struct RootView: View {
         .onChange(of: store.volumes) { _, vols in
             if case .device(let id) = nav.place, !vols.contains(where: { $0.id == id }) { nav.place = .needs }
             if case .setup(let id) = nav.place, !vols.contains(where: { $0.id == id }) { nav.place = .needs }
+        }
+    }
+}
+
+/// Tailscale is holding the connection to the server until someone signs in.
+struct SignInBar: View {
+    @State private var signIn = SignIn.shared
+
+    var body: some View {
+        if let url = signIn.url {
+            HStack(spacing: 10) {
+                Image(systemName: "lock.fill").foregroundStyle(.orange)
+                Text("Tailscale Sign-In").font(.headline)
+                Spacer()
+                Button("Open") { NSWorkspace.shared.open(url) }
+                    .buttonStyle(.borderedProminent)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(.bar)
+            .overlay(alignment: .bottom) { Divider() }
         }
     }
 }

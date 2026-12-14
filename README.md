@@ -56,6 +56,11 @@ Settings asks for the panel's address, user and password (kept in the Keychain),
 address and music folder of the server that holds the library (rsync's road). Nothing about a server is
 built into the app.
 
+The ssh key has to get in without a prompt. If the server uses Tailscale SSH in check mode, ssh just
+waits for you to sign in at a link Tailscale prints. The app catches that link and puts a Tailscale
+Sign-In bar with an Open button above the page. Reading the queue never goes over ssh, so the page
+loads either way, and a copy carries on as soon as you've signed in.
+
 ## Test
 
 ```sh
