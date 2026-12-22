@@ -7,6 +7,10 @@ library onto players. Not a music player.
   as-is, English names), names not in Latin letters, covers, and the library health fixes. When the
   server has a CD drive that rips by itself (the panel's `GET /api/cd`), a card at the top shows the CD,
   a segment per track and where it ended up, and a line in the sidebar follows it while it rips.
+- **Find**: the panel's Find (`/api/find`): music to look for on Soulseek or YouTube Music, or a whole
+  YouTube playlist. Soulseek lists the best folders with format, track count, size and queue; YouTube
+  songs and playlist songs download only after you tick that you own the recordings. A playlist's
+  downloaded songs can go in as one album, which also writes its playlist file.
 - **Upload**: folders and files, by drag and drop or the Add menu. Chunked and resumable (the panel's
   `/upload` protocol, with a checksum per file); pausing, a dropped connection or quitting the app all
   carry on where they stopped.

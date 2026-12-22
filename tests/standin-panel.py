@@ -73,7 +73,7 @@ def sample(prefix, default=None):
 
 
 lock = threading.Lock()
-state = {'cd': {'state': 'idle', 'active': False, 'show': False, 'recent': []}, 'ignored': set(), 'lookups': {}, 'english': [], 'corrupted': False, 'dropped': False, 'jobs': {}, 'next_job': 1, 'fixed': set(), 'listing': None}
+state = {'find': [], 'find_next': 1, 'cd': {'state': 'idle', 'active': False, 'show': False, 'recent': []}, 'ignored': set(), 'lookups': {}, 'english': [], 'corrupted': False, 'dropped': False, 'jobs': {}, 'next_job': 1, 'fixed': set(), 'listing': None}
 
 
 def log(line):
@@ -201,6 +201,55 @@ def job_json(jid, j):
             'progress': 0.5 if running else 1.0, 'run': j.get('run'), 'seconds': j['polls']}
 
 
+
+# --- Find: Soulseek folders, YouTube songs and a playlist, all made up -------------------------
+def find_candidates(it):
+    if it['kind'] == 'playlist':
+        songs = ['Lantern Street', 'Morning Ferry', 'Copper Gate', 'Salt and Cedar', 'The Long Pier']
+        return [{'id': f'vid{n}', 'video_id': f'vid{n}', 'name': t, 'title': t, 'artist': 'The Paper Orchard', 'album': 'Harbour Lights',
+                 'duration': 150 + n * 7, 'position': n} for n, t in enumerate(songs, 1)]
+    if it['provider'] == 'youtube':
+        return [{'id': f'yt{n}', 'video_id': f'yt{n}', 'name': it['track'] or it['album'] or it['artist'], 'title': it['track'] or 'Song',
+                 'artist': it['artist'], 'album': it['album'], 'duration': 200 + n, 'score': 90 - n} for n in range(1, 4)]
+    name = it['album'] or it['track'] or it['artist']
+    return [{'id': f'c{n}', 'user': u, 'folder': f'Music\\{it["artist"]}\\{name}', 'name': name, 'tracks': t, 'bytes': b, 'format': 'flac',
+             'bit_depth': 16, 'sample_rate': 44100, 'free_slot': n != 3, 'queue': 0 if n != 3 else 4, 'speed': 1000000, 'score': 100 - n,
+             'expected': [10], 'song': ({'filename': f'01 {it["track"]}.flac', 'size': 30000000, 'name': it['track']} if it['track'] else None)}
+            for n, (u, t, b) in enumerate([('harbourfan', 10, 312000000), ('quietshelf', 10, 298000000), ('slowboat', 9, 260000000)], 1)]
+
+
+def find_search(it):
+    have = []
+    if it['provider'] == 'soulseek' and it['artist'] == 'Artist A' and it['album'] == 'Album One':
+        have = [{'album_id': 'a1', 'album': 'Album One', 'track': None}]
+    if have:
+        it.update(status='have', have=have, candidates=[])
+    else:
+        it['candidates'] = find_candidates(it)
+        it['status'] = 'pick'
+    it['searched'] = time.time()
+    return it
+
+
+def find_item(body):
+    n = state['find_next']; state['find_next'] += 1
+    provider = body.get('provider', 'soulseek')
+    it = {'id': f'find{n:04d}', 'provider': 'youtube' if provider == 'youtube-playlist' else provider, 'artist': body.get('artist', ''),
+          'album': body.get('album', ''), 'track': body.get('track', ''), 'note': body.get('note', ''), 'auto': provider == 'soulseek' and body.get('auto', True) is not False,
+          'status': 'new', 'error': None, 'search_text': None, 'expected': [10], 'candidates': [], 'chosen': None, 'ownership': None,
+          'playlist': None, 'got': {}, 'album_import': None, 'album_done': False, 'progress': None, 'have': None, 'in_inbox': False,
+          'created': time.time(), 'updated': time.time(), 'searched': None, 'source': None}
+    if provider == 'youtube-playlist':
+        it.update(kind='playlist', playlist={'id': 'PLtest', 'url': body.get('playlist'), 'title': 'Quiet Harbour Sessions', 'track_count': 5, 'loaded': 5})
+    else:
+        it['kind'] = 'track' if it['track'] else 'album' if it['album'] else 'artist'
+    state['find'].insert(0, it)
+    return find_search(it)
+
+
+def find_get(iid):
+    return next((i for i in state['find'] if i['id'] == iid), None)
+
 class H(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
@@ -236,6 +285,11 @@ class H(BaseHTTPRequestHandler):
         if path == '/api/devices': return self.send(200, [PROFILE])
         if path == '/api/needs': return self.send(200, NEEDS)
         if path == '/api/cd': return self.send(200, state['cd'])
+        if path == '/api/find': return self.send(200, {'slskd': {'ok': True, 'state': 'Connected, LoggedIn'}, 'items': state['find']})
+        m = re.match(r'^/api/find/(find\d+)$', path)
+        if m:
+            it = find_get(m[1])
+            return self.send(200, it) if it else self.send(404, {'error': 'no such item'})
         if path == '/cd/cover': return self.send(200, PNG, 'image/png')
         if path == '/api/history': return self.send(200, sample('GET /api/history?kind=audio' if 'audio' in (q.get('kind') or []) else 'GET /api/history?limit=3', {'runs': [], 'total': 0, 'next': None}))
         m = re.match(r'^/api/history/([\w.-]+)/undo-preview$', path)
@@ -344,6 +398,33 @@ class H(BaseHTTPRequestHandler):
         if not self.authed(): return
         path, q = self.route()
         log(f'POST {self.path}')
+        if path == '/api/find':
+            body = self.json_body()
+            rows = body.get('items') if 'items' in body else [body]
+            return self.send(200, {'items': [find_item(r) for r in rows]})
+        m = re.match(r'^/api/find/(find\d+)/(search|get|get-playlist|import-album)$', path)
+        if m:
+            it = find_get(m[1])
+            if not it: return self.send(404, {'error': 'no such item'})
+            body = self.json_body()
+            if m[2] == 'search': return self.send(200, find_search(it))
+            if m[2] == 'get':
+                c = next((c for c in it['candidates'] if c['id'] == body.get('candidate')), None)
+                if not c: return self.send(409, {'error': 'no such candidate'})
+                if it['provider'] == 'youtube' and body.get('owned') is not True: return self.send(409, {'error': 'confirm you own this recording'})
+                it.update(status='downloaded', chosen={'name': c.get('name'), 'user': c.get('user')}, in_inbox=True)
+                return self.send(200, it)
+            if m[2] == 'get-playlist':
+                if body.get('owned') is not True: return self.send(409, {'error': 'confirm you own the selected recordings'})
+                ids = [c for c in body.get('candidates') or [] if any(x['id'] == c for x in it['candidates'])]
+                if not ids: return self.send(409, {'error': 'select at least one song'})
+                for c in ids: it['got'][next(x['video_id'] for x in it['candidates'] if x['id'] == c)] = 'got'
+                it['status'] = 'downloaded'
+                return self.send(200, it)
+            if m[2] == 'import-album':
+                if 'got' not in it['got'].values(): return self.send(409, {'error': 'download some songs first'})
+                it.update(album_import={'name': body.get('album'), 'job': 1, 'at': time.time()}, album_done=True)
+                return self.send(200, it)
         if path == '/test/cd':
             state['cd'] = self.json_body()
             return self.send(200, {'ok': True})
@@ -514,6 +595,12 @@ class H(BaseHTTPRequestHandler):
         if not self.authed(): return
         path, q = self.route()
         log(f'DELETE {self.path}')
+        m = re.match(r'^/api/find/(find\d+)$', path)
+        if m:
+            it = find_get(m[1])
+            if not it: return self.send(404, {'error': 'no such item'})
+            state['find'].remove(it)
+            return self.send(200, {'removed': True})
         m = re.match(r'^/upload/([0-9a-f]{16})$', path)
         if m:
             shutil.rmtree(os.path.join(STAGE, m[1]), ignore_errors=True)

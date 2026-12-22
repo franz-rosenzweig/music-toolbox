@@ -37,6 +37,7 @@ struct MusicToolboxApp: App {
 
 enum Place: Hashable {
     case needs
+    case find
     case rip
     case history
     case activity

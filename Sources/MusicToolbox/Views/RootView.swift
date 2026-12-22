@@ -6,6 +6,7 @@ struct RootView: View {
     @State private var uploads = UploadStore.shared
     @State private var needs = NeedsStore.shared
     @State private var cds = CDStore.shared
+    @State private var finds = FindStore.shared
     @AppStorage("panelURL") private var panelURL = ""
     @AppStorage("panelUser") private var panelUser = ""
 
@@ -21,6 +22,9 @@ struct RootView: View {
                 Label("Needs You", systemImage: "tray")
                     .badge(needs.open)
                     .tag(Place.needs)
+                Label("Find", systemImage: "binoculars")
+                    .badge(finds.items.filter { $0.status == "pick" && !$0.picks.isEmpty }.count)
+                    .tag(Place.find)
                 Label("Upload", systemImage: "arrow.up.circle")
                     .badge(uploads.jobs.filter { $0.state != .done }.count)
                     .tag(Place.upload)
@@ -54,6 +58,7 @@ struct RootView: View {
                 } else {
                     switch nav.place {
                     case .needs, nil: NeedsView()
+                    case .find: FindView()
                     case .upload: UploadView()
                     case .library: LibraryView()
                     case .rip: RipView()
@@ -74,6 +79,7 @@ struct RootView: View {
         .task {
             while !Task.isCancelled {
                 await needs.load()
+                await finds.load()
                 try? await Task.sleep(for: .seconds(45))
             }
         }

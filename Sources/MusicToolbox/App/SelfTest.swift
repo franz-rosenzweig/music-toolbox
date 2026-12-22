@@ -39,6 +39,7 @@ enum SelfTest {
             await library()
             await needs()
             await cd()
+            await find()
             if env["MUSIC_TEST_REPLAY"] != nil { await more() }
             if let vol = env["MUSIC_TEST_VOLUME"] { await devices(vol) }
             await pictures()
@@ -496,6 +497,68 @@ enum SelfTest {
         Nav.shared.place = .upload
     }
 
+    // MARK: Find (the stand-in makes up Soulseek folders, YouTube songs and a playlist)
+
+    static func find() async {
+        guard let panel = Config.panel else { return check(false, "signed in for Find") }
+        let store = FindStore.shared
+        Nav.shared.place = .find
+        await store.load()
+        check(store.loaded && store.error == nil && store.slskd?.ok == true, "Find loads (\(store.items.count) items, Soulseek \(store.slskd?.state ?? "-"))")
+
+        // Soulseek: an album to pick a folder for, then Get
+        let album = await store.add(["provider": "soulseek", "artist": "The Paper Orchard", "album": "Harbour Lights", "auto": true])
+        check(album?.status == "pick" && album?.picks.count == 3 && album?.label == "Pick one" && album?.sub == "The Paper Orchard · album · Soulseek",
+              "a Soulseek album lists folders: \(album?.picks.count ?? 0), \(album?.label ?? "-")")
+        await pause(1.0)
+        capture("find-soulseek")
+        if let a = album, let c = a.picks.first {
+            await store.run(a.id) { try await $0.findGet(a.id, candidate: c.id) }
+            let got = store.items.first { $0.id == a.id }
+            check(got?.status == "downloaded" && got?.inInbox == true && got?.chosen?.user == "harbourfan", "Get downloads the folder into the inbox")
+        }
+
+        // what the library has already
+        let have = await store.add(["provider": "soulseek", "artist": "Artist A", "album": "Album One"])
+        check(have?.status == "have" && have?.label == "In the library" && have?.have?.first?.album == "Album One", "an album the library has says so")
+
+        // a YouTube song needs the ownership tick
+        let song = await store.add(["provider": "youtube", "artist": "The Paper Orchard", "track": "Morning Ferry"])
+        if let sg = song, let c = sg.picks.first {
+            let refused = try? await panel.findGet(sg.id, candidate: c.id, owned: false)
+            check(refused == nil, "a YouTube download without the ownership tick is refused")
+            await store.run(sg.id) { try await $0.findGet(sg.id, candidate: c.id, owned: true) }
+            check(store.items.first { $0.id == sg.id }?.status == "downloaded", "with the tick it downloads")
+        } else { check(false, "a YouTube song lists results") }
+
+        // a playlist: every song ticked, download, then import as one album
+        let pl = await store.add(["provider": "youtube-playlist", "playlist": "https://music.youtube.com/playlist?list=PLtest"])
+        check(pl?.isPlaylist == true && pl?.picks.count == 5 && pl?.label == "Select songs" && pl?.title == "Quiet Harbour Sessions" && pl?.sub == "5 of 5 songs · YouTube playlist",
+              "a playlist lists its songs: \(pl?.title ?? "-") · \(pl?.picks.count ?? 0)")
+        await pause(1.2)
+        capture("find-playlist")
+        if let p = pl {
+            let first3 = Array(p.picks.prefix(3)).map(\.id)
+            await store.run(p.id) { try await $0.findGetPlaylist(p.id, candidates: first3, owned: true) }
+            let after = store.items.first { $0.id == p.id }
+            check(after?.got?.count == 3 && after.map { a in a.picks.prefix(3).allSatisfy { a.gotState($0) == "got" } } == true && after?.canImportAlbum == true,
+                  "three songs downloaded and marked; Import as One Album is offered")
+            await pause(1.0)
+            capture("find-playlist-got")
+            await store.run(p.id) { try await $0.findImportAlbum(p.id, album: "Quiet Harbour Sessions") }
+            let done = store.items.first { $0.id == p.id }
+            check(done?.albumDone == true && done?.canImportAlbum == false && done?.albumImport?.name == "Quiet Harbour Sessions", "imported as one album, and the button goes")
+        }
+
+        // removing an item
+        if let h = have {
+            await store.remove(h.id)
+            await store.load()
+            check(!store.items.contains { $0.id == h.id }, "Remove takes an item off Find")
+        }
+        Nav.shared.place = .upload
+    }
+
     // MARK: history, lyrics, covers, health, activity (the panel's recorded answers replayed)
 
     static func more() async {
@@ -857,6 +920,13 @@ enum SelfTest {
         p.arguments = ["-x", "-o", "-l", String(w.windowNumber), out.appendingPathComponent(name + ".png").path]
         try? p.run()
         p.waitUntilExit()
+        // a locked screen gives screencapture nothing; draw the window ourselves instead
+        let file = out.appendingPathComponent(name + ".png")
+        if !FileManager.default.fileExists(atPath: file.path), let v = w.contentView?.superview ?? w.contentView,
+           let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+            v.cacheDisplay(in: v.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: file)
+        }
     }
 
     static func until(_ seconds: Double, _ cond: @MainActor () -> Bool) async -> Bool {
