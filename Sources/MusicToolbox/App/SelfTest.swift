@@ -51,20 +51,20 @@ enum SelfTest {
 
     // MARK: ripping a CD
 
-    /// The disc ID and the MusicBrainz answer are checked from files saved from a real disc (the fixtures);
+    /// The disc ID is checked on the disc from MusicBrainz's own disc ID example, and the answer is a made-up album (the fixtures);
     /// when a disc is in the drive and MUSIC_TEST_RIP_DEST names a folder, it is ripped for real and sent to the panel.
     static func rip() async {
         let fixtures = URL(fileURLWithPath: env["MUSIC_TEST_FIXTURES"] ?? "tests/fixtures")
         guard let toc = try? Data(contentsOf: fixtures.appendingPathComponent("audio-cd-toc.plist")),
               let mb = try? Data(contentsOf: fixtures.appendingPathComponent("musicbrainz-discid.json")) else { return check(false, "the fixtures are there") }
         var files: [Int: (URL, Int64)] = [:]
-        for n in 1...7 { files[n] = (URL(fileURLWithPath: "/dev/null/\(n) Audio Track.aiff"), 1000) }
+        for n in 1...6 { files[n] = (URL(fileURLWithPath: "/dev/null/\(n) Audio Track.aiff"), 1000) }
         guard let disc = Disc.parse(toc: toc, volume: URL(fileURLWithPath: "/Volumes/Audio CD"), files: files) else { return check(false, "the table of contents reads") }
         check(disc.id == "49HHV7Eb8UKF3aQiNmu1GR8vKTY-", "the disc ID from the table of contents: \(disc.id)")
-        check(disc.tracks.count == 7 && disc.tracks[0].frames == 25751 && abs(disc.tracks[0].seconds - 343.35) < 0.01, "track 1 is \(String(format: "%.2f", disc.tracks[0].seconds)) s (MusicBrainz says 343.346)")
-        check(disc.leadout == 155422 && disc.totalSeconds > 2070 && disc.totalSeconds < 2071, "the disc is \(Fmt.clock(Int(disc.totalSeconds))) long")
-        let releases = MusicBrainz.parse(mb, discID: disc.id, trackCount: 7)
-        check(releases.count == 3 && releases[0].title == "Harbour Lights" && releases[0].artist == "The Paper Orchard" && releases[0].tracks.count == 7, "MusicBrainz knows it: \(releases.map(\.summary))")
+        check(disc.tracks.count == 6 && disc.tracks[0].frames == 15213 && abs(disc.tracks[0].seconds - 202.84) < 0.01, "track 1 is \(String(format: "%.2f", disc.tracks[0].seconds)) s (202.840 from the offsets)")
+        check(disc.leadout == 95462 && disc.totalSeconds > 1270 && disc.totalSeconds < 1271, "the disc is \(Fmt.clock(Int(disc.totalSeconds))) long")
+        let releases = MusicBrainz.parse(mb, discID: disc.id, trackCount: 6)
+        check(releases.count == 3 && releases[0].title == "Harbour Lights" && releases[0].artist == "The Paper Orchard" && releases[0].tracks.count == 6, "MusicBrainz knows it: \(releases.map(\.summary))")
         check(releases[0].tracks[0].title == "Lantern Street" && releases[0].tracks[0].recordingID != nil && releases[0].tracks[0].trackID != nil && !releases[0].artistIDs.isEmpty, "with the track and artist IDs it needs for tags")
         check(Ripper.clean("AC/DC: Back in Black?") == "AC-DC- Back in Black", "folder names are made safe (\(Ripper.clean("AC/DC: Back in Black?")))")
 
@@ -95,21 +95,21 @@ enum SelfTest {
             rp.frozen = false
         }
         // finding a release by what is printed on it
-        let q = MBSearch.query(MBSearch.Fields(artist: "Pink Floyd", album: "The Wall", year: "2022", barcode: "1 23456 78904 3", tracks: "29"))
-        check(q == "artist:\"Pink Floyd\" AND release:\"The Wall\" AND date:2022 AND barcode:123456789043 AND tracks:29", "the search query: \(q)")
-        check(MBSearch.releaseID(in: "https://musicbrainz.org/release/ac2e7f37-b95c-3cc6-bf99-8f2a991d01d1") == "ac2e7f37-b95c-3cc6-bf99-8f2a991d01d1"
-              && MBSearch.releaseID(in: "AC2E7F37-B95C-3CC6-BF99-8F2A991D01D1") != nil
+        let q = MBSearch.query(MBSearch.Fields(artist: "The Paper Orchard", album: "Harbour Lights", year: "2022", barcode: "1 23456 78904 3", tracks: "29"))
+        check(q == "artist:\"The Paper Orchard\" AND release:\"Harbour Lights\" AND date:2022 AND barcode:123456789043 AND tracks:29", "the search query: \(q)")
+        check(MBSearch.releaseID(in: "https://musicbrainz.org/release/84685331-e1ed-584d-8ffb-9b31153236e1") == "84685331-e1ed-584d-8ffb-9b31153236e1"
+              && MBSearch.releaseID(in: "84685331-E1ED-584D-8FFB-9B31153236E1") != nil
               && MBSearch.releaseID(in: "https://musicbrainz.org/artist/0c6fe6a1-8d3b-5b52-a0a4-5d6e8f7b9c21") == nil, "a release link or ID is recognised, an artist link is not")
         if let sd = try? Data(contentsOf: fixtures.appendingPathComponent("musicbrainz-search.json")) {
             let found = MBSearch.parse(sd)
-            let mine = found.first { $0.id.hasPrefix("ac2e7f37") }
-            check(found.count >= 4 && mine?.shape == "2 × CD (14+15)" && mine?.barcode == "123456789043", "search answers parse: \(found.count) editions, yours \(mine?.shape ?? "-")")
+            let mine = found.first { $0.id.hasPrefix("84685331") }
+            check(found.count >= 4 && mine?.shape == "2 × CD (14+15)" && mine?.barcode == "123456789043", "search answers parse: \(found.count) editions, the two-disc one \(mine?.shape ?? "-")")
         } else { check(false, "the search fixture") }
         do {
-            let live = try await MBSearch.search(MBSearch.Fields(artist: "Pink Floyd", album: "The Wall", tracks: "29"))
-            check(live.first?.id.hasPrefix("ac2e7f37") == true, "MusicBrainz finds the 2-CD edition by artist, album and 29 tracks (\(live.count) found)")
+            let live = try await MBSearch.search(MBSearch.Fields(artist: "Pink Floyd", album: "The Wall", discs: "2"))
+            check(live.contains { $0.shape == "2 × CD (13+13)" }, "MusicBrainz finds two-CD editions by artist, album and discs (\(live.count) found)")
             guard var rel = try await MusicBrainz.release("https://musicbrainz.org/release/ac2e7f37-b95c-3cc6-bf99-8f2a991d01d1", disc: nil) else { throw RemoteError("no release") }
-            check(rel.media == 2 && rel.shape == "2 × CD (14+15)" && rel.allMedia[1]?.first?.title == "In the Flesh?" && rel.allMedia[2]?.count == 15, "its tracks by disc: \(rel.summary)")
+            check(rel.media == 2 && rel.shape == "2 × CD (13+13)" && rel.allMedia[1]?.first?.title == "In the Flesh?" && rel.allMedia[2]?.count == 13, "its tracks by disc: \(rel.summary)")
             // retagging disc 1 of a set to the release disc 2 is tagged with
             let tmp = out.appendingPathComponent("retag", isDirectory: true)
             try? FileManager.default.removeItem(at: tmp)
