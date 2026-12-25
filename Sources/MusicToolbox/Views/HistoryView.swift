@@ -74,6 +74,7 @@ struct HistoryView: View {
                     }
                     if store.next != nil { Button("More") { Task { await store.more() } }.buttonStyle(.link) }
                 }
+                .remade(whenEmpty: store.runs.isEmpty)
             }
             .frame(width: 360)
             Divider()
@@ -272,6 +273,7 @@ struct ActivityView: View {
                     .tag(j.id)
                 }
             }
+            .remade(whenEmpty: jobs.isEmpty)
             .frame(width: 360)
             Divider()
             Group {

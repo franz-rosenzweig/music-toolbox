@@ -79,8 +79,8 @@ extension Api {
         var labels: [String] {
             var out: [String] = []
             if let n = tags?["to_restore"], n > 0 { out.append("\(n) tag values back") }
-            if let n = createdFiles?["to_remove"], n > 0 { out.append("\(n) files removed") }
-            if let n = removedFiles?["to_put_back"], n > 0 { out.append("\(n) files restored") }
+            if let n = createdFiles?["to_remove"], n > 0 { out.append(Fmt.count(n, "file") + " removed") }
+            if let n = removedFiles?["to_put_back"], n > 0 { out.append(Fmt.count(n, "file") + " restored") }
             if let n = replacedFiles?["to_put_back"], n > 0 { out.append("\(n) originals back") }
             if let n = canonicalNames?["to_forget"], n > 0 { out.append("\(n) English names forgotten") }
             out.append("\(musicFilesDeleted ?? 0) music files deleted")

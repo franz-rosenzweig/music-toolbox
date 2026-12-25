@@ -495,7 +495,7 @@ final class DeviceSession {
             let added = (try? await panel.queueAllNew(device)) ?? []
             await reloadLists(panel, device)
             if !added.isEmpty {
-                Nav.shared.notify("Queued \(added.count) albums") { [self] in
+                Nav.shared.notify("Queued " + Fmt.count(added.count, "album")) { [self] in
                     try? await panel.unqueue(device, added)
                     await reloadLists(panel, device)
                 }

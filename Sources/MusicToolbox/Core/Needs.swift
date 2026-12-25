@@ -209,12 +209,12 @@ final class JobFollower {
             if k == "remove" { return ["Lyrics removed"] }
             return ["Lyrics saved as \(r["kind"] as? String ?? "text")"]
         }
-        if let n = job?.result["found"] as? NSNumber, job?.kind.contains("lookup") == true { return ["Found \(n) lyrics files"] }
+        if let n = job?.result["found"] as? NSNumber, job?.kind.contains("lookup") == true { return ["Found " + Fmt.count(n.intValue, "lyrics file")] }
         if let summary = job?.result["summary"] as? String { return [summary] }
         if job?.kind == "names", let r = job?.result {
             let n = (r["names"] as? [Any])?.count ?? 0
             let files = (r["files"] as? NSNumber)?.intValue ?? 0
-            var out = ["\(n) \(n == 1 ? "name" : "names") renamed" + (files > 0 ? " · \(files) files changed" : "")]
+            var out = ["\(n) \(n == 1 ? "name" : "names") renamed" + (files > 0 ? " · " + Fmt.count(files, "file") + " changed" : "")]
             if let w = r["warning"] as? String, !w.isEmpty { out.append(w) }
             return out
         }
@@ -225,7 +225,7 @@ final class JobFollower {
             let name = [al["artist"] as? String, al["album"] as? String].compactMap { $0 }.joined(separator: " — ")
             let n = (al["tracks"] as? NSNumber)?.intValue
             switch status {
-            case "imported", "imported-with-differences": return "Imported \(name)" + (n.map { " · \($0) tracks" } ?? "")
+            case "imported", "imported-with-differences": return "Imported \(name)" + (n.map { " · " + Fmt.count($0, "track") } ?? "")
             case "skipped": return "Skipped \(name)"
             case "needs-name": return "\(name) needs an English name"
             default: return (al["detail"] as? String) ?? status

@@ -24,6 +24,9 @@ enum Fmt {
             ? String(format: "%d:%02d:%02d", seconds / 3600, seconds % 3600 / 60, seconds % 60)
             : String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
+
+    /// "1 track", "2 tracks"
+    static func count(_ n: Int, _ one: String) -> String { "\(n) \(one)\(n == 1 ? "" : "s")" }
 }
 
 /// The password lives in the Keychain; everything else the app is told is in UserDefaults.

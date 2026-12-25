@@ -16,6 +16,7 @@ struct FindView: View {
                     ForEach(store.items) { FindRow(item: $0).tag($0.id) }
                 }
                 .environment(\.defaultMinListRowHeight, 48)
+                .remade(whenEmpty: store.items.isEmpty)
                 if let s = store.slskd {
                     Divider()
                     HStack(spacing: 6) {
@@ -293,7 +294,7 @@ struct FindDetail: View {
         if !f.isEmpty { parts.append(f) }
         var t = "\(Int(c.tracks ?? 0))"
         if let e = c.expected, !e.isEmpty { t += " / " + e.map { String(Int($0)) }.joined(separator: " or ") }
-        parts.append(t + " tracks")
+        parts.append(t + (Int(c.expected?.last ?? c.tracks ?? 0) == 1 ? " track" : " tracks"))
         parts.append(Fmt.size(Int64(c.bytes ?? 0)))
         if let u = c.user { parts.append(u + (c.freeSlot == false ? " · queue \(Int(c.queue ?? 0))" : "")) }
         return parts.joined(separator: " · ")

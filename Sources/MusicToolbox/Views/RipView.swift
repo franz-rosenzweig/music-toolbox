@@ -62,7 +62,7 @@ struct RipView: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    Text("\(disc.tracks.count) tracks · \(Fmt.clock(Int(disc.totalSeconds)))").foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(Fmt.count(disc.tracks.count, "track")) · \(Fmt.clock(Int(disc.totalSeconds)))").foregroundStyle(.secondary).monospacedDigit()
                     if ripper.activity == .looking { ProgressView().controlSize(.small) }
                     if ripper.releases.count > 1 {
                         Picker("Release", selection: Binding(get: { ripper.chosen }, set: { i in Task { await ripper.choose(i) } })) {

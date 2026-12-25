@@ -27,6 +27,7 @@ struct NeedsView: View {
                         }
                     }
                 }
+                .remade(whenEmpty: store.items.isEmpty)
                 .frame(width: 330)
                 Divider()
                 Group {
@@ -168,7 +169,7 @@ struct ImportView: View {
                 Text(album?.album ?? need.title).font(.title2.weight(.semibold))
                 Text([album?.artist, album?.year.map(String.init)].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.secondary)
                 if let a = album {
-                    Text([ "\(a.nTracks) tracks", a.duration.map { Fmt.clock(Int($0)) }, a.bytes.map { Fmt.size($0) }, a.format].compactMap { $0 }.joined(separator: " · "))
+                    Text([ Fmt.count(a.nTracks, "track"), a.duration.map { Fmt.clock(Int($0)) }, a.bytes.map { Fmt.size($0) }, a.format].compactMap { $0 }.joined(separator: " · "))
                         .font(.callout).foregroundStyle(.secondary)
                     Text(Self.state(a.state)).font(.callout).foregroundStyle(a.state == "pending" ? .orange : .secondary)
                 }
@@ -215,7 +216,7 @@ struct ImportView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
                 Text("\(c.matched ?? 0) of \(c.ofFiles ?? 0) files").monospacedDigit()
-                if let t = c.titlesChange, t > 0 { Text("· \(t) titles change") }
+                if let t = c.titlesChange, t > 0 { Text(t == 1 ? "· 1 title changes" : "· \(t) titles change") }
                 if let m = c.missing, !m.isEmpty { Text("· \(m.count) missing").foregroundStyle(.orange) }
                 if let e = c.extra, !e.isEmpty { Text("· \(e.count) extra").foregroundStyle(.orange) }
                 Spacer()

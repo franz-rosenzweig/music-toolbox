@@ -9,7 +9,7 @@ import ServiceManagement
 /// Env: MUSIC_TEST_UPLOAD (a folder to send), MUSIC_TEST_UPLOAD2 (a second one, paused and resumed),
 /// MUSIC_TEST_FILES (how many of its files the panel should take), MUSIC_TEST_VOLUME (the player's
 /// mount point), MUSIC_TEST_REAL (a pull from the real library into the pretend player, read-only
-/// on the server).
+/// on the server), MUSIC_TEST_ROWS (only the list rows: a few seconds, no player needed).
 @MainActor
 enum SelfTest {
     static var failures = 0
@@ -34,12 +34,17 @@ enum SelfTest {
             self.samples(samples)
             return finish()
         }
+        if env["MUSIC_TEST_ROWS"] != nil {      // only the lists: quick to repeat
+            await rows()
+            return finish()
+        }
         if env["MUSIC_TEST_REAL"] == nil {
             if let dir = env["MUSIC_TEST_UPLOAD"] { await uploads(dir) }
             await library()
             await needs()
             await cd()
             await find()
+            await rows()
             if env["MUSIC_TEST_REPLAY"] != nil { await more() }
             if let vol = env["MUSIC_TEST_VOLUME"] { await devices(vol) }
             await pictures()
@@ -660,6 +665,86 @@ enum SelfTest {
         Nav.shared.needsSelection = "covers"
         await pause(1.5)
         capture("needs-covers")
+    }
+
+    // MARK: list rows
+
+    /// A page that opens before its rows are there must still give them their height: macOS left every row at its default
+    /// 24 points and cut the covers and second lines off.
+    static func rows() async {
+        guard let panel = Config.panel else { return }
+        let needs = NeedsStore.shared, finds = FindStore.shared, nav = Nav.shared
+        await needs.load()
+        await finds.load()
+        let all = needs.items, found = finds.items
+        for late in [0.015, 0.25] {
+            nav.place = .upload
+            needs.items = []
+            await pause(0.3)
+            nav.place = .needs
+            await pause(late)
+            needs.items = all
+            await pause(0.8)
+            measured("Needs You, rows \(Int(late * 1000)) ms late")
+        }
+        capture("rows-needs")
+        for round in 1...3 {
+            needs.items = []
+            await pause(0.4)
+            needs.items = all
+            await pause(0.8)
+            measured("Needs You, emptied and filled again (\(round))")
+        }
+        capture("rows-needs-again")
+
+        if !found.isEmpty {
+            nav.place = .upload
+            finds.items = []
+            await pause(0.3)
+            nav.place = .find
+            await pause(0.25)
+            finds.items = found
+            await pause(0.8)
+            measured("Find, rows late")
+        }
+        // these ask the panel themselves once they're open
+        nav.place = .library
+        await pause(1.2)
+        measured("Library")
+        if (try? await panel.recentJobs(1))?.isEmpty == false {
+            nav.place = .activity
+            await pause(1.2)
+            measured("Activity")
+        }
+        if (try? await panel.history(q: "", who: nil, kind: nil))?.runs.isEmpty == false {
+            nav.place = .history
+            await pause(1.2)
+            measured("History")
+        }
+        if let album = try? await panel.search("album one").albums.first {
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
+            w.isReleasedWhenClosed = false
+            w.contentView = NSHostingView(rootView: AlbumView(album: album))
+            w.orderBack(nil)
+            await pause(1.2)
+            measured("An album", in: w)
+            w.close()
+        }
+    }
+
+    static func measured(_ what: String, in w: NSWindow? = nil) {
+        func tables(_ v: NSView) -> [NSTableView] { (v as? NSTableView).map { [$0] } ?? v.subviews.flatMap(tables) }
+        var n = 0, short: [String] = [], heights: [Int] = []
+        for t in (w ?? window)?.contentView.map(tables) ?? [] where t.style != .sourceList {
+            for r in 0..<t.numberOfRows {
+                guard let cell = t.rowView(atRow: r, makeIfNecessary: false)?.view(atColumn: 0) as? NSView else { continue }
+                let has = t.rect(ofRow: r).height, wants = cell.fittingSize.height
+                n += 1
+                heights.append(Int(has))
+                if has + 1 < wants { short.append("row \(r): \(Int(has)) of \(Int(wants))") }
+            }
+        }
+        check(n > 0 && short.isEmpty, "\(what): \(n) rows, all tall enough" + (short.isEmpty ? " \(heights)" : ", but \(short)"))
     }
 
     // MARK: library and play

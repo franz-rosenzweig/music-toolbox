@@ -88,6 +88,7 @@ struct LibraryView: View {
                     }
                 }
             }
+            .remade(whenEmpty: albums.isEmpty && tracks.isEmpty)
             .navigationDestination(for: Api.Album.self) { AlbumView(album: $0) }
             .searchable(text: $q, placement: .toolbar)
             .searchFocused($searchFocus)
@@ -162,7 +163,7 @@ struct AlbumView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(album.album).font(.title2.weight(.semibold))
                     Text(album.artist).foregroundStyle(.secondary)
-                    Text([album.year.map(String.init), "\(album.tracks) tracks", Fmt.size(album.bytes)].compactMap { $0 }.joined(separator: " · "))
+                    Text([album.year.map(String.init), Fmt.count(album.tracks, "track"), Fmt.size(album.bytes)].compactMap { $0 }.joined(separator: " · "))
                         .font(.callout).foregroundStyle(.secondary)
                     HStack(spacing: 8) {
                         if let d = device, let folder = album.folder {
@@ -176,7 +177,7 @@ struct AlbumView: View {
                                 let ids = missing.map(\.id)
                                 Task {
                                     await run { try await $0.instrumental(album: album.id, true, tracks: ids) }
-                                    Nav.shared.notify("\(ids.count) tracks marked instrumental") { _ = try? await Config.panel?.instrumental(album: album.id, false, tracks: ids); await load() }
+                                    Nav.shared.notify(Fmt.count(ids.count, "track") + " marked instrumental") { _ = try? await Config.panel?.instrumental(album: album.id, false, tracks: ids); await load() }
                                 }
                             }
                         }

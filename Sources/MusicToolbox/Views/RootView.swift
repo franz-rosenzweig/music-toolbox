@@ -90,6 +90,23 @@ struct RootView: View {
     }
 }
 
+extension View {
+    /// For a List that can be on screen before its rows are: macOS then leaves every row at its default 24 points, whatever
+    /// is in it (covers and second lines cut off). So the list is made anew once, when its first rows arrive.
+    func remade(whenEmpty empty: Bool) -> some View { modifier(RemadeOnce(empty: empty)) }
+}
+
+private struct RemadeOnce: ViewModifier {
+    let empty: Bool
+    @State private var filled = false
+
+    func body(content: Content) -> some View {
+        content
+            .id(filled)
+            .onChange(of: empty, initial: true) { if !empty { filled = true } }
+    }
+}
+
 /// Tailscale is holding the connection to the server until someone signs in.
 struct SignInBar: View {
     @State private var signIn = SignIn.shared
